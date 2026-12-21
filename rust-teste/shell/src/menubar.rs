@@ -3557,7 +3557,8 @@ fn render_if_changed() {
     sig.push_str(&shell::setting("barra_teclado_toque", "0"));
     sig += &format!("|{}{}{}{}{}{}|{:?}|{}|{}|{}", st.wlan as i32, st.wifi_on as i32, st.wired as i32, st.bt as i32, st.sound as i32, st.muted as i32, st.battery, (st.vol * 3.0).round(), st.hkl, st.phones as i32);
     for t in tray::icons() {
-        sig += &format!("|{}{}{}", t.icon.0 as isize, t.hidden as i32, is_shown(&t) as i32);
+        // o pisca (tray::opacidade) também conta: sem ele a barra não redesenhava e o ícone nunca aparecia apagado
+        sig += &format!("|{}{}{}{}", t.icon.0 as isize, t.hidden as i32, is_shown(&t) as i32, (tray::opacidade(&t) * 10.0) as i32);
     }
     sig += &format!("|{}|{}", crate::barraicones::assinatura(), DRAG.get().0);
     let mut rc = RECT::default();
