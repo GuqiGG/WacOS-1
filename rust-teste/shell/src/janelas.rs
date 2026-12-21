@@ -167,7 +167,8 @@ fn minecraft_permitido(full: &str) -> bool {
     if shell::setting("barra_mac_minecraft", "0") != "1" || !full.ends_with("\\javaw.exe") {
         return false;
     }
-    !["lunarclient", "\\.lunar", "badlion", "feather", "anticheat", "battleye"].iter().any(|m| full.contains(m))
+    // Lunar e Feather não têm anti-cheat no cliente (o anti-cheat deles é do servidor); o Badlion tem (Badlion Anticheat)
+    !["badlion", "anticheat", "battleye"].iter().any(|m| full.contains(m))
 }
 /// identificador do login atual (muda a cada entrada no Windows): o aviso sai uma vez por login
 fn login_id() -> String {
@@ -437,8 +438,8 @@ fn allowed(h: HWND, pid: u32, is32: &mut bool) -> Permissao {
             por = "Xbox";
         }
         // ajuste barra_mac_minecraft (desligado por padrão): o Minecraft: Java Edition (javaw.exe, janela GLFW) ganha a
-        // barra do Mac. Ele não tem anti-cheat no cliente e a Mojang permite mods; os clientes com anti-cheat próprio
-        // (Lunar, Badlion, Feather) continuam fora, e o resto das travas (marcas de anti-cheat ao lado, tela cheia) vale
+        // barra do Mac (o Vanilla, o Lunar, o Feather). Eles não têm anti-cheat no cliente e a Mojang permite mods; o
+        // Badlion (Badlion Anticheat) continua fora, e o resto das travas (marcas de anti-cheat ao lado, tela cheia) vale
         let mc = minecraft_permitido(&full);
         if EXCLUDED_EXE.contains(&exe.as_str()) && !mc {
             r.ok = false;
