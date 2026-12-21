@@ -2484,7 +2484,10 @@ fn open_app(nt: &Note) -> bool {
         return true;
     }
     if let Some(a) = apps::list().iter_mut().find(|a| a.name.eq_ignore_ascii_case(&nt.app)) {
-        apps::launch(a, "");
+        // activate, não launch: sem janela, o activate decide (o QQ e o WeChat na bandeja voltam pelo ícone dela; o
+        // launch direto abria outra instância e o QQ avisava que a conta já estava conectada). Sem janela e sem bandeja,
+        // o activate abre o app como o launch fazia
+        apps::activate(a);
         return true;
     }
     let alvo = app_do_aviso(nt);
