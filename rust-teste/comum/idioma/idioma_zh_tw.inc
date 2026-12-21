@@ -3593,3 +3593,5 @@
 { L"Onde usar", L"使用位置" },
 { L"Como no macOS", L"與 macOS 相同" },
 { L"Em tudo", L"全部" },
+{ L"Barra do Mac também nos apps da lista de compatibilidade", L"相容性清單中的 App 也使用 Mac 標題列" },
+{ L"Paint, Premiere, VLC, Blender, Outlook, Foxit e outros apps com a barra padrão do Windows que o WacOS deixa de fora por problemas já relatados também ganham a barra do Mac. Pode quebrar algum deles. Apps com anti-cheat e do próprio Windows continuam de fora. Vale para as janelas abertas depois de mudar.", L"小畫家、Premiere、VLC、Blender、Outlook、Foxit 等使用 Windows 標準標題列、但因已知問題被 WacOS 排除的 App,也會使用 Mac 標題列。其中個別 App 可能出問題。具有反作弊的 App 和 Windows 內建程式仍會排除。對變更後開啟的視窗生效。" },

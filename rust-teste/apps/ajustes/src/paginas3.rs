@@ -2818,6 +2818,10 @@ pub fn experimental() -> Page {
     let mut propria = propria;
     propria.detail = "Edge, Chrome, Figma, Discord, VS Code e outros apps que desenham a própria barra ganham os botões do Mac no lugar dos do Windows. Vale para as janelas abertas depois de mudar.".into();
     // pedido no Discord (Tymari): os três botões no canto direito, na ordem do Windows. A DLL relê o ajustes.txt sozinha
+    // experimental: também os apps com a barra padrão do Windows que estão na lista de compatibilidade (Paint, Premiere,
+    // VLC, Blender, Outlook, launchers...). Os de barra própria continuam esperando o app ser adaptado
+    let mut compat = flag1("Barra do Mac também nos apps da lista de compatibilidade", "barra_mac_compat", "0");
+    compat.detail = "Paint, Premiere, VLC, Blender, Outlook, Foxit e outros apps com a barra padrão do Windows que o WacOS deixa de fora por problemas já relatados também ganham a barra do Mac. Pode quebrar algum deles. Apps com anti-cheat e do próprio Windows continuam de fora. Vale para as janelas abertas depois de mudar.".into();
     let mut direita = flag1("Botões da janela à direita", "semaforos_direita", "0");
     direita.detail = "Para quem vem do Windows: minimizar, ampliar e fechar ficam no canto direito da barra de título, com o fechar na ponta. Não vale nos apps com barra própria.".into();
     // pedido no Discord (IggY): escolher os apps que ficam sem os botões do Mac (janelas-excluidas.txt)
@@ -2846,7 +2850,7 @@ pub fn experimental() -> Page {
     let controles = toggle("Controles do Mac dentro dos apps", || setting("controles_mac", "1") != "0", |v| {
         set_setting("controles_mac", if v { "1" } else { "0" });
     }, "Botões, caixas de seleção, abas, menus suspensos, campos, listas e barras dos programas do Windows ficam como no Mac, no tema e na cor de destaque escolhidos. Ao desligar, os apps voltam ao desenho do Windows na hora.");
-    let mut linhas = vec![tit, propria, direita, integrada, controles, cantos];
+    let mut linhas = vec![tit, compat, propria, direita, integrada, controles, cantos];
     if setting("cantos_dwm", "0") == "1" {
         linhas.push(maxi);
     }

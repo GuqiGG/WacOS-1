@@ -157,6 +157,17 @@ const EXCLUDED_EXE: &[&str] = &[
     "beservice_x64.exe", "ubisoftconnect.exe", "upc.exe", "galaxyclient.exe", "xboxpcapp.exe", "gamebar.exe", "robloxplayerbeta.exe",
     "minecraftlauncher.exe", "javaw.exe", "rockstarlauncher.exe", "socialclubhelper.exe", "overwolf.exe", "medal.exe",
 ];
+/// Experimental (barra_mac_compat, desligado por padrão): a barra do Mac também nestes, que estão em EXCLUDED_EXE por
+/// incompatibilidades relatadas (não por segurança). Os launchers de jogos não entram: as marcas de jogo ao lado do
+/// .exe (programa_de_jogo) e a trava da própria DLL os deixam de fora de qualquer jeito. Ficam sempre de fora o Windows e o próprio WacOS, o que tem
+/// anti-cheat (Riot/Vanguard, Valorant, FACEIT, EasyAntiCheat, BattlEye) e o que está em FORA_DE_TUDO (NVIDIA)
+const COMPAT_FORCAVEL: &[&str] = &[
+    "adobe premiere pro.exe", "vlc.exe", "indesign.exe", "illustrator.exe", "peazip.exe", "pea.exe", "sldworks.exe",
+    "blender.exe", "outlook.exe", "olk.exe", "foxitpdfreader.exe", "foxitreader.exe", "foxitpdfeditor.exe", "foxitphantompdf.exe", "mspaint.exe",
+];
+fn compat_forcado(exe: &str) -> bool {
+    shell::setting("barra_mac_compat", "0") == "1" && COMPAT_FORCAVEL.contains(&exe)
+}
 const EXCLUDED_PATH: &[&str] = &[
     "\\steamapps\\", "\\riot games\\", "\\epic games\\", "\\ea games\\", "\\electronic arts\\", "\\battle.net\\", "\\blizzard",
     "\\ubisoft", "\\gog galaxy\\", "\\xboxgames\\", "\\rockstar games\\", "\\easyanticheat", "\\battleye",
@@ -429,7 +440,7 @@ fn allowed(h: HWND, pid: u32, is32: &mut bool) -> Permissao {
             r.ok = false;
             por = "Xbox";
         }
-        if EXCLUDED_EXE.contains(&exe.as_str()) {
+        if EXCLUDED_EXE.contains(&exe.as_str()) && !compat_forcado(&exe) {
             r.ok = false;
         }
         if jogos::barra_de_documentos(&exe) {

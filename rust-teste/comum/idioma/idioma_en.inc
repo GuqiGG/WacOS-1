@@ -1554,3 +1554,5 @@
 { L"Onde usar", L"Where to use" },
 { L"Como no macOS", L"Like macOS" },
 { L"Em tudo", L"Everywhere" },
+{ L"Barra do Mac também nos apps da lista de compatibilidade", L"Mac title bar in apps on the compatibility list too" },
+{ L"Paint, Premiere, VLC, Blender, Outlook, Foxit e outros apps com a barra padrão do Windows que o WacOS deixa de fora por problemas já relatados também ganham a barra do Mac. Pode quebrar algum deles. Apps com anti-cheat e do próprio Windows continuam de fora. Vale para as janelas abertas depois de mudar.", L"Paint, Premiere, VLC, Blender, Outlook, Foxit and other apps with the standard Windows title bar that WacOS leaves out because of known issues get the Mac title bar too. Some of them may break. Apps with anti-cheat and Windows' own apps stay excluded. Applies to windows opened after the change." },
