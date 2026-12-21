@@ -2596,6 +2596,7 @@ fn ajustes_mudaram() {
     if theme_now() != u.liquid {
         // tema trocado: outro pacote de ícones
         u.liquid = theme_now();
+        apps::esquecer_icones();
         for a in apps::list().iter_mut() {
             a.icon.clear();
             (a.iw, a.ih, a.mac) = (0, 0, false);

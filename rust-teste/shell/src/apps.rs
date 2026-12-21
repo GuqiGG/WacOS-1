@@ -994,6 +994,7 @@ pub fn refresh() -> bool {
         if !icon.is_empty() && icon != a.chrome_icon {
             a.chrome_icon = icon;
             a.icon.clear();
+            esquecer_icone(&a.id);
             a.mac = false;
             if !dirty.contains(&a.id) {
                 dirty.push(a.id.clone());
@@ -1009,6 +1010,7 @@ pub fn refresh() -> bool {
                 || new_windows.iter().any(|w| !a.wins.iter().any(|v| v.hwnd == w.hwnd)))
         {
             a.icon.clear();
+            esquecer_icone(&a.id);
             if !dirty_icons.contains(&a.id) {
                 dirty_icons.push(a.id.clone());
             }
@@ -1082,6 +1084,7 @@ pub fn refresh() -> bool {
                         if app_da_web(&a.id, &a.exe) {
                             // with the right name, the icon chosen by the user or the theme's one can be found
                             a.icon.clear();
+                            esquecer_icone(&a.id);
                             a.mac = false;
                             crate::dock::apps_changed(&[id2.clone()]);
                         }
@@ -1108,6 +1111,7 @@ pub fn refresh() -> bool {
     if antes >= 0 && (antes >= 2) != (perfis >= 2) {
         for a in list().iter_mut().filter(|a| chrome_browser(&a.id, &a.exe)) {
             a.icon.clear();
+            esquecer_icone(&a.id);
             a.mac = false;
             if !dirty_icons.contains(&a.id) {
                 dirty_icons.push(a.id.clone());
@@ -1122,6 +1126,18 @@ pub fn refresh() -> bool {
         crate::dock::apps_changed(&dirty_icons);
     }
     changed
+}
+/// O ícone de `id` vai ser lido de novo (a.icon foi limpo): tira a marca de "já lido" dele. Sem isso o ensure_icon
+/// achava a marca e voltava sem ler, e o Dock ficava com o lugar vazio até recarregar os ícones (o WeChat, que abre e
+/// fecha janelas o tempo todo, sumia do Dock)
+pub fn esquecer_icone(id: &str) {
+    let p = format!("{id}|");
+    ICONES_TENTADOS.lock().unwrap_or_else(|e| e.into_inner()).retain(|k| !k.starts_with(&p));
+}
+/// todos os ícones vão ser lidos de novo (tema trocado): as marcas saem todas (issue #1033: trocando de tema, os ícones
+/// do Dock sumiam)
+pub fn esquecer_icones() {
+    ICONES_TENTADOS.lock().unwrap_or_else(|e| e.into_inner()).clear();
 }
 fn norm(s: &str) -> String {
     s.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect()
