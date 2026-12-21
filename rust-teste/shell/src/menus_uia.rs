@@ -78,9 +78,12 @@ impl IUIAutomationEventHandler_Impl for Ouvinte_Impl {
 struct Agil(IUIAutomationElement);
 unsafe impl Send for Agil {}
 
-/// processos dos menus que não são nossos para trocar (páginas do Chromium/Firefox)
+/// processos dos menus que não são nossos para trocar (páginas do Chromium/Firefox). Também a entrada de texto do Windows:
+/// a lista de candidatos do IME (Pinyin, Japonês, Coreano: TextInputHost.exe) se apresenta à UI Automation como um
+/// Menu. A cada letra ela abria, ia para fora da tela e um menu do Mac aparecia no lugar, pegando o foco: a composição
+/// era cancelada e o candidato sumia depois de um instante (o IME ficava inutilizável, 21/12)
 fn de_fora(exe: &str) -> bool {
-    ["chrome.exe", "msedge.exe", "brave.exe", "opera.exe", "vivaldi.exe", "firefox.exe", "code.exe", "discord.exe", "slack.exe", "spotify.exe", "teams.exe", "ms-teams.exe", "msedgewebview2.exe"].contains(&exe)
+    ["textinputhost.exe", "ctfmon.exe", "chsime.exe", "inputapp.exe", "chrome.exe", "msedge.exe", "brave.exe", "opera.exe", "vivaldi.exe", "firefox.exe", "code.exe", "discord.exe", "slack.exe", "spotify.exe", "teams.exe", "ms-teams.exe", "msedgewebview2.exe"].contains(&exe)
 }
 #[derive(Clone)]
 struct ItemLido {
