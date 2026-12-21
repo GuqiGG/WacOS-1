@@ -152,7 +152,40 @@ fn compact_subseq(hay: &[char], needle: &[char]) -> bool {
 /// Smart name scorer preserving strict ranking order:
 /// 130 exact, 110 prefix, 90 word/CamelCase start, 85 multi-token word-start,
 /// 80 acronym, 65 multi-token anywhere, 55 substring, 45 single-typo, 40 compact subseq.
+/// O nome em pinyin, sem tons: (todas as sílabas, as iniciais). 微信 → ("weixin", "wx"), QQ音乐 → ("qqyinyue",
+/// "qqyy"). None = o nome não tem caracteres chineses
+pub fn pinyin_de(name: &str) -> Option<(String, String)> {
+    use pinyin::ToPinyin;
+    let (mut todo, mut iniciais, mut chines) = (String::new(), String::new(), false);
+    for c in name.chars() {
+        if let Some(p) = c.to_pinyin() {
+            chines = true;
+            todo.push_str(p.plain());
+            iniciais.push_str(p.first_letter());
+        } else if c.is_alphanumeric() {
+            todo.extend(c.to_lowercase());
+            iniciais.extend(c.to_lowercase());
+        } else if c.is_whitespace() {
+            todo.push(' ');
+        }
+    }
+    chines.then_some((todo, iniciais))
+}
+/// 0 = não casa. Os nomes em chinês também casam pelo pinyin inteiro ("weixin" → 微信) e pelas iniciais ("wx"), um
+/// pouco abaixo do que casa pelo próprio nome (no Launchpad e no Spotlight os apps chineses só saíam digitando os
+/// caracteres: com o IME isso é bem mais lento que as letras)
 pub fn smart_score(name: &str, fq: &str) -> i32 {
+    let s = smart_score_nome(name, fq);
+    let q = fq.trim();
+    if q.is_empty() || !q.is_ascii() {
+        return s;
+    }
+    match pinyin_de(name) {
+        Some((todo, iniciais)) => s.max(smart_score_nome(&todo, fq).max(smart_score_nome(&iniciais, fq)) - 5).max(0),
+        None => s,
+    }
+}
+fn smart_score_nome(name: &str, fq: &str) -> i32 {
     let qt = fq.trim();
     if qt.is_empty() {
         return 0;

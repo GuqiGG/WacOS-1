@@ -48,7 +48,7 @@ use crate::{anim, apps, backdrop, dock, log, menubar, shell, ui, vidro};
 #[path = "apps_grade.rs"]
 mod grade;
 #[path = "spotlight_smart.rs"]
-mod smart;
+pub(crate) mod smart;
 
 // ---- medidas (pt): Sequoia 720 × 60; Tahoe 640 × 56 (seções 39 e 56); Golden Gate barra de 520 × 85 e painel separado
 const RADIUS: f32 = 22.0;
