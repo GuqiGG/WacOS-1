@@ -662,6 +662,20 @@ fn is_taskbar_window(h: HWND) -> bool {
 pub fn is_app_window(h: HWND) -> bool {
     is_taskbar_window(h)
 }
+/// o app pediu atenção (a janela piscou: HSHELL_FLASH; ou o ícone da bandeja piscou): o ícone do Dock pula, com o
+/// ajuste "Pular quando chega uma notificação". dock_pulo_mac: o pedido dura até o app ir para a frente e um novo
+/// pedido não recomeça a contagem; sem ele, no máximo um pulo a cada 30 s
+pub fn pedir_atencao(a: &mut App) {
+    if shell::setting("pulo_notificacao", "1") != "1" {
+        return;
+    }
+    let agora = crate::anim::now();
+    let pulo_mac = shell::setting("dock_pulo_mac", "0") == "1";
+    if a.attention_at == 0.0 || (!pulo_mac && agora - a.attention_at > 30000.0) {
+        a.attention_at = agora;
+        crate::dock::start_bounce();
+    }
+}
 pub fn of_window(h: HWND) -> Option<&'static mut App> {
     if let Some(i) = list().iter().position(|a| a.wins.iter().any(|w| w.hwnd == h)) {
         return list().get_mut(i);

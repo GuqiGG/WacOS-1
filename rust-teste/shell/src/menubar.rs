@@ -2524,7 +2524,7 @@ unsafe fn render_on(rt: &ID2D1RenderTarget, bar: HWND, wd: f32, hd: f32, sc: f32
             // no pixel inteiro (1:1 com o bitmap)
             let (cxp, cyp) = ((bx.left + bx.right) / 2.0 * sc, hh / 2.0 * sc);
             let (l0, t0) = ((cxp - px as f32 / 2.0).round() / sc, (cyp - px as f32 / 2.0).round() / sc);
-            rt.DrawBitmap(&bmp, Some(&rf(l0, t0, l0 + px as f32 / sc, t0 + px as f32 / sc)), 1.0, D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR, None);
+            rt.DrawBitmap(&bmp, Some(&rf(l0, t0, l0 + px as f32 / sc, t0 + px as f32 / sc)), tray::opacidade(&t), D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR, None); // apagado no pisca
         }
     }
     let mut any_hidden = icons.iter().any(|t| !t.hidden && !t.icon.0.is_null() && !is_shown(t) && !tray::is_privacy(t));

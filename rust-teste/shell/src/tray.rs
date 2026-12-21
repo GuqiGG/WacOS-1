@@ -31,6 +31,10 @@ pub struct TrayIcon {
     /// issue #502: quantas vezes o escondido trocou desde trocas_desde (piscar)
     pub trocas: u8,
     pub trocas_desde: u32,
+    /// o ícone está na fase "vazia" do pisca (mensagem nova no WeChat, QQ, DingTalk): a barra o desenha apagado no
+    /// lugar, sem sumir (issue #502), e o Dock pula. `piscou_em`: a última troca do pisca (GetTickCount)
+    pub apagado: bool,
+    pub piscou_em: u32,
 }
 /// os pixels do ícone (cor e máscara) num número: o mesmo desenho dá o mesmo número, com qualquer handle
 fn icone_hash(h: HICON) -> u64 {
@@ -207,6 +211,33 @@ pub fn privacy_bits() -> i32 {
 pub fn privacy_so_wacos() -> bool {
     s().icons.iter().any(|t| is_privacy(t) && !t.hidden && t.tip.to_lowercase().contains("wacos"))
 }
+/// uma troca do pisca do ícone (`apagado` = a fase vazia). O começo de um pisca (nada piscava havia 4 s) pede a
+/// atenção do app no Dock, como o HSHELL_FLASH: o WeChat na bandeja pisca só o ícone, e no Mac não aparecia nada
+fn piscar(c: &mut TrayIcon, apagado: bool) {
+    if apagado == c.apagado {
+        return;
+    }
+    let agora = unsafe { GetTickCount() };
+    let novo = apagado && agora.wrapping_sub(c.piscou_em) > 4000;
+    c.apagado = apagado;
+    c.piscou_em = agora;
+    if novo {
+        let dono = c.hwnd.0 as isize;
+        shell::na_interface(Box::new(move || {
+            if let Some(a) = crate::apps::of_window(HWND(dono as *mut c_void)) {
+                crate::apps::pedir_atencao(a);
+            }
+        }));
+    }
+}
+/// a opacidade do ícone na barra: apagado na fase vazia do pisca; um pisca parado há 1,5 s volta inteiro
+pub fn opacidade(t: &TrayIcon) -> f32 {
+    if t.apagado && unsafe { GetTickCount() }.wrapping_sub(t.piscou_em) < 1500 {
+        0.3
+    } else {
+        1.0
+    }
+}
 fn apply(c: &mut TrayIcon, n: &NotifyIconData32) {
     let fl = n.flags;
     unsafe {
@@ -223,12 +254,15 @@ fn apply(c: &mut TrayIcon, n: &NotifyIconData32) {
                 if !novo.0.is_null() {
                     let _ = DestroyIcon(novo);
                 }
+                piscar(c, true);
             } else if !c.icon.0.is_null() && !novo.0.is_null() && icone_hash(novo) == icone_hash(c.icon) {
                 // o mesmo desenho de novo (o app manda NIM_MODIFY com o ícone a cada segundo só para mudar a dica): fica
                 // com a cópia que já temos. A cópia nova tinha outro handle e a barra de menus inteira era redesenhada
                 // na thread da interface a cada segundo (~40 ms, 18/12)
                 let _ = DestroyIcon(novo);
+                piscar(c, false);
             } else {
+                piscar(c, false);
                 if !c.icon.0.is_null() {
                     let _ = DestroyIcon(c.icon);
                 }
@@ -251,7 +285,11 @@ fn apply(c: &mut TrayIcon, n: &NotifyIconData32) {
                 }
                 c.trocas = c.trocas.saturating_add(1);
             }
-            c.hidden = esconde && !(c.trocas >= 3 && GetTickCount().wrapping_sub(c.trocas_desde) <= 4000);
+            let piscando = c.trocas >= 3 && GetTickCount().wrapping_sub(c.trocas_desde) <= 4000;
+            c.hidden = esconde && !piscando;
+            if piscando {
+                piscar(c, esconde);
+            }
         }
         if fl & NIF_GUID.0 != 0 {
             c.guid = n.guid;
