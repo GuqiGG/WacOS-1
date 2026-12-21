@@ -162,6 +162,13 @@ const EXCLUDED_PATH: &[&str] = &[
     "\\ubisoft", "\\gog galaxy\\", "\\xboxgames\\", "\\rockstar games\\", "\\easyanticheat", "\\battleye",
 ];
 
+/// o javaw.exe do Minecraft: Java Edition com o ajuste barra_mac_minecraft ligado (sem os clientes com anti-cheat)
+fn minecraft_permitido(full: &str) -> bool {
+    if shell::setting("barra_mac_minecraft", "0") != "1" || !full.ends_with("\\javaw.exe") {
+        return false;
+    }
+    !["lunarclient", "\\.lunar", "badlion", "feather", "anticheat", "battleye"].iter().any(|m| full.contains(m))
+}
 /// identificador do login atual (muda a cada entrada no Windows): o aviso sai uma vez por login
 fn login_id() -> String {
     unsafe {
@@ -429,7 +436,11 @@ fn allowed(h: HWND, pid: u32, is32: &mut bool) -> Permissao {
             r.ok = false;
             por = "Xbox";
         }
-        if EXCLUDED_EXE.contains(&exe.as_str()) {
+        // ajuste barra_mac_minecraft (desligado por padrão): o Minecraft: Java Edition (javaw.exe, janela GLFW) ganha a
+        // barra do Mac. Ele não tem anti-cheat no cliente e a Mojang permite mods; os clientes com anti-cheat próprio
+        // (Lunar, Badlion, Feather) continuam fora, e o resto das travas (marcas de anti-cheat ao lado, tela cheia) vale
+        let mc = minecraft_permitido(&full);
+        if EXCLUDED_EXE.contains(&exe.as_str()) && !mc {
             r.ok = false;
         }
         if jogos::barra_de_documentos(&exe) {
@@ -454,11 +465,11 @@ fn allowed(h: HWND, pid: u32, is32: &mut bool) -> Permissao {
             por = "lista do usuário";
         }
         // jogo, launcher ou anti-cheat (nome, pasta, arquivos ao lado do .exe): nunca
-        if r.ok && jogos::programa_de_jogo(&path) {
+        if r.ok && !mc && jogos::programa_de_jogo(&path) {
             r.ok = false;
             por = "marca de jogo";
         }
-        if r.ok && jogos::classe_de_jogo(&class_of(h)) {
+        if r.ok && !(mc && jogos::classe_minecraft(&class_of(h))) && jogos::classe_de_jogo(&class_of(h)) {
             r.ok = false;
             por = "janela de motor de jogo";
         }

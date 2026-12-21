@@ -60,6 +60,10 @@ pub fn discord_phoenix(cls: &str, exe: &str) -> bool {
 pub fn classe_office(cls: &str) -> bool {
     matches!(cls, "OpusApp" | "XLMAIN" | "PPTFrameClass")
 }
+/// a janela do Minecraft: Java Edition (LWJGL 3 / GLFW; LWJGL 2 nas versões antigas)
+pub fn classe_minecraft(cls: &str) -> bool {
+    cls == "GLFW30" || cls == "LWJGL"
+}
 pub fn classe_de_jogo(cls: &str) -> bool {
     const C: &[&str] = &["UnrealWindow", "UnityWndClass", "SDL_app", "GLFW30", "Valve001", "CryENGINE", "RiotWindowClass", "LWJGL", "SFML_Window", "OgreD3D11Wnd", "TankWindowClass", "Godot_Engine", "GodotWindow", "raylib", "GameMaker", "YYGameMakerYY", "OsuWindow", "Respawn001", "Tarkov"];
     C.contains(&cls)
