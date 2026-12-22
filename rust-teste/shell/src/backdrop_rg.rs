@@ -1765,7 +1765,11 @@ pub mod rg {
                 CAP_DIRTY.store(true, Ordering::SeqCst); // a montagem deste poll já sai com todos os quadros
                 ALL_DIRTY.store(true, Ordering::SeqCst);
                 log!("vidro real: fundo pronto em {ms:.0} ms ({} janelas, {sem_quadro} sem quadro)", r.caps.len());
-                shell::na_interface(Box::new(super::reload)); // agora as peças passam para o vidro real
+                // agora as peças passam para o vidro real; o Dock parado refaz a margem da sombra
+                shell::na_interface(Box::new(|| {
+                    super::reload();
+                    crate::dock::paint();
+                }));
             }
         }
         // uma peça apareceu ou cresceu para fora da área montada
