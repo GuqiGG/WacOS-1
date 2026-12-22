@@ -1435,14 +1435,6 @@ fn atualizar_arraste(g: &Geo, now: f64) {
         a.mode = DragMode::Idle;
     }
 }
-/// o nome chinês pelo pinyin: "weixin", "wei" ou as iniciais "wx" acham 微信
-fn casa_pinyin(nome: &str, q: &str) -> bool {
-    if q.is_empty() || !q.is_ascii() {
-        return false;
-    }
-    let q: String = q.chars().filter(|c| !c.is_whitespace()).collect();
-    crate::spotlight::smart::pinyin_de(nome).is_some_and(|(todo, iniciais)| todo.replace(' ', "").contains(&q) || iniciais.starts_with(&q))
-}
 fn filter() {
     let st = s();
     let q = st.query.to_lowercase();
@@ -1450,7 +1442,7 @@ fn filter() {
     let base: Vec<usize> = (0..st.all.len())
         .filter(|&i| {
             let a = &st.all[i];
-            !(cats && category_of(&a.name) != st.cat) && !escondido(&a.name, &a.parsing) && (q.is_empty() || a.name.to_lowercase().contains(&q) || casa_pinyin(&a.name, &q))
+            !(cats && category_of(&a.name) != st.cat) && !escondido(&a.name, &a.parsing) && (q.is_empty() || a.name.to_lowercase().contains(&q) || crate::spotlight::smart::pinyin_score(&a.name, &q) > 0)
         })
         .collect();
     let d = dados();

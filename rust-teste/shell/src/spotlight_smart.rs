@@ -149,41 +149,93 @@ fn compact_subseq(hay: &[char], needle: &[char]) -> bool {
     false
 }
 
+/// O nome em chinês digitado em pinyin, como no Mac: as sílabas inteiras ("weixin"), as iniciais ("wx"), as duas
+/// misturadas ("wxin") ou só o começo ("wei") acham 微信. 0 = não casa; 125 = o nome todo, 105 = do começo do nome,
+/// 60 = do meio (com 2 letras ou mais): logo abaixo das mesmas faixas do `smart_score`.
+/// Um caractere pode ter várias leituras e a biblioteca não sabe qual é a da palavra (乐 é "le" sozinho e "yue" em 音乐):
+/// todas valem. O ü vale como "v" (o jeito de digitar no IME) e como "u".
+pub fn pinyin_score(nome: &str, q: &str) -> i32 {
+    use pinyin::ToPinyinMulti;
+    if nome.is_ascii() || !q.is_ascii() {
+        return 0;
+    }
+    let q: Vec<u8> = q.bytes().filter(|b| !b.is_ascii_whitespace()).map(|b| b.to_ascii_lowercase()).collect();
+    if q.is_empty() || q.len() > 64 {
+        return 0;
+    }
+    // as leituras de cada caractere; letras e números valem por eles mesmos e o resto (espaço, hífen) não conta
+    let mut chines = false;
+    let mut nomes: Vec<Vec<String>> = Vec::new();
+    for c in nome.chars() {
+        if let Some(m) = c.to_pinyin_multi() {
+            chines = true;
+            let mut l: Vec<String> = Vec::new();
+            for p in m {
+                let p = p.plain();
+                let formas = if p.contains('ü') { vec![p.replace('ü', "v"), p.replace('ü', "u")] } else { vec![p.to_string()] };
+                l.extend(formas);
+            }
+            l.sort();
+            l.dedup();
+            nomes.push(l);
+        } else if c.is_alphanumeric() {
+            nomes.push(vec![c.to_lowercase().collect()]);
+        }
+    }
+    if !chines {
+        return 0;
+    }
+    let mut melhor = 0;
+    for ini in 0..nomes.len() {
+        if ini > 0 && (q.len() < 2 || melhor > 0) {
+            break;
+        }
+        // `onde[k]`: dá para chegar aqui com as k primeiras letras digitadas já usadas
+        let mut onde = vec![false; q.len()];
+        onde[0] = true;
+        for (n, leituras) in nomes.iter().enumerate().skip(ini) {
+            let mut prox = vec![false; q.len()];
+            let mut fim = false;
+            for k in (0..q.len()).filter(|&k| onde[k]) {
+                for l in leituras {
+                    let l = l.as_bytes();
+                    // quantas letras desta sílaba foram digitadas: todas, só a inicial, ou o começo dela no fim da busca
+                    let iguais = l.iter().zip(&q[k..]).take_while(|(a, b)| a == b).count();
+                    if iguais > 0 && k + iguais == q.len() {
+                        fim = true;
+                    }
+                    for usa in [1, l.len()] {
+                        if usa <= iguais && k + usa < q.len() {
+                            prox[k + usa] = true;
+                        }
+                    }
+                }
+            }
+            if fim {
+                let v = if ini > 0 {
+                    60
+                } else if n + 1 == nomes.len() {
+                    125
+                } else {
+                    105
+                };
+                melhor = melhor.max(v);
+                break;
+            }
+            if !prox.contains(&true) {
+                break;
+            }
+            onde = prox;
+        }
+    }
+    melhor
+}
 /// Smart name scorer preserving strict ranking order:
 /// 130 exact, 110 prefix, 90 word/CamelCase start, 85 multi-token word-start,
 /// 80 acronym, 65 multi-token anywhere, 55 substring, 45 single-typo, 40 compact subseq.
-/// O nome em pinyin, sem tons: (todas as sílabas, as iniciais). 微信 → ("weixin", "wx"), QQ音乐 → ("qqyinyue",
-/// "qqyy"). None = o nome não tem caracteres chineses
-pub fn pinyin_de(name: &str) -> Option<(String, String)> {
-    use pinyin::ToPinyin;
-    let (mut todo, mut iniciais, mut chines) = (String::new(), String::new(), false);
-    for c in name.chars() {
-        if let Some(p) = c.to_pinyin() {
-            chines = true;
-            todo.push_str(p.plain());
-            iniciais.push_str(p.first_letter());
-        } else if c.is_alphanumeric() {
-            todo.extend(c.to_lowercase());
-            iniciais.extend(c.to_lowercase());
-        } else if c.is_whitespace() {
-            todo.push(' ');
-        }
-    }
-    chines.then_some((todo, iniciais))
-}
-/// 0 = não casa. Os nomes em chinês também casam pelo pinyin inteiro ("weixin" → 微信) e pelas iniciais ("wx"), um
-/// pouco abaixo do que casa pelo próprio nome (no Launchpad e no Spotlight os apps chineses só saíam digitando os
-/// caracteres: com o IME isso é bem mais lento que as letras)
+/// Chinese names also match by pinyin (`pinyin_score`).
 pub fn smart_score(name: &str, fq: &str) -> i32 {
-    let s = smart_score_nome(name, fq);
-    let q = fq.trim();
-    if q.is_empty() || !q.is_ascii() {
-        return s;
-    }
-    match pinyin_de(name) {
-        Some((todo, iniciais)) => s.max(smart_score_nome(&todo, fq).max(smart_score_nome(&iniciais, fq)) - 5).max(0),
-        None => s,
-    }
+    smart_score_nome(name, fq).max(pinyin_score(name, fq))
 }
 fn smart_score_nome(name: &str, fq: &str) -> i32 {
     let qt = fq.trim();
@@ -868,6 +920,38 @@ pub fn instant_answer(raw_query: &str) -> Option<InstantAnswer> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn pinyin_acha_nomes_em_chines() {
+        // sílabas, iniciais, misturado e só o começo
+        for q in ["weixin", "wx", "wei", "weix", "wxin", "w", "wei xin", "WX"] {
+            assert!(pinyin_score("微信", q) > 0, "{q}");
+        }
+        // caracteres com mais de uma leitura: 乐 (le/yue), 重 (zhong/chong), 行 (xing/hang)
+        for (nome, q) in [("QQ音乐", "qqyinyue"), ("QQ音乐", "qqyy"), ("QQ音乐", "yinyue"), ("网易云音乐", "wyyyy"), ("网易云音乐", "wangyiyun"), ("重庆银行", "chongqing"), ("重庆银行", "cqyh")] {
+            assert!(pinyin_score(nome, q) > 0, "{nome} {q}");
+        }
+        // ü: "v" como no IME, ou "u"
+        assert!(pinyin_score("旅行", "lvxing") > 0 && pinyin_score("旅行", "luxing") > 0);
+        assert!(pinyin_score("5E对战平台", "5edz") > 0 && pinyin_score("5E对战平台", "pingtai") > 0);
+        assert!(smart_score("腾讯会议", "txhy") > 0);
+    }
+    #[test]
+    fn pinyin_nao_casa_o_que_nao_deve() {
+        for (nome, q) in [("微信", "weibo"), ("微信", "wxz"), ("微信", "x y"), ("微信", ""), ("Safari", "sa"), ("设置", "微"), ("微信", "n")] {
+            assert_eq!(pinyin_score(nome, q), 0, "{nome} {q}");
+        }
+        // uma letra só casa o começo do nome, não o meio
+        assert_eq!(pinyin_score("微信", "x"), 0);
+    }
+    #[test]
+    fn pinyin_fica_abaixo_do_proprio_nome() {
+        assert!(smart_score("微信", "微信") > smart_score("微信", "weixin"));
+        assert!(smart_score("Weixin", "wei") > smart_score("微信", "wei"));
+        assert!(smart_score("微信", "wx") > smart_score("微信读书", "wx"));
+        assert!(smart_score("微信读书", "wx") > smart_score("企业微信", "wx"));
+        assert!(smart_score("企业微信", "wx") > 0);
+        assert_eq!(smart_score("Safari", "safari"), 130);
+    }
     #[test]
     fn smart_score_ranks_exact_prefix_word_camel_acronym_multi_typo() {
         assert!(smart_score("Safari", "safari") == 130);
